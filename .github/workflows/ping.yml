@@ -4,11 +4,15 @@ on:
     paths: [.github/workflows/ping.yml]
   workflow_dispatch:
 jobs:
-  ping:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ping-ok; uname -a
-  ping-mac:
+  ping-mac26:
     runs-on: macos-26
     steps:
-      - run: sw_vers; xcodebuild -version || true
+      - run: sw_vers
+  ping-mac15:
+    runs-on: macos-15
+    steps:
+      - run: sw_vers
+  ping-maclatest:
+    runs-on: macos-latest
+    steps:
+      - run: sw_vers
