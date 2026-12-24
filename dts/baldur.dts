@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 //
-// Lenovo Legion Tab Y700 Gen 5 (TB323FU / baldur, SM8850P, 16 GB RAM)
-// device tree for UniXNU macOS 27.3 (26C5035r).
+// Lenovo Legion Tab Y700 Gen 5 (TB323FU / baldur, SM8850P, 12 GB RAM)
+// device tree for UniXNU iPadOS 27.0.1 / macOS 27.3.
 
 /dts-v1/;
 /include/ "sm8850.dtsi"
@@ -10,12 +10,12 @@
 	model = "Lenovo Legion Tab Y700 Gen 5";
 	compatible = "lenovo,baldur", "qcom,sm8850";
 
-	// 13 GiB contiguous hole-free high DDR window (0x8c0000000..0xc00000000)
-	// on 16 GB TB323FU units. DarwinBoot owns a 0x200000000 (8 GiB) window
-	// inside this span and publishes firmware reservations via /chosen.
+	// 12 GiB SKU: 5 GiB sub-window at 0x8c0000000 (0x8c0000000..0x940000000)
+	// out of the hole-free high DDR run; identical to the verified y700g5
+	// iPadOS 17 window. DarwinBoot owns 0x140000000 (5 GiB) of it.
 	memory@8c0000000 {
 		device_type = "memory";
-		reg = <0x8 0xc0000000 0x3 0x40000000>;
+		reg = <0x8 0xc0000000 0x1 0x40000000>;
 	};
 
 	chosen {
