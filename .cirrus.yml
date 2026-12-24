@@ -1,0 +1,59 @@
+# Cirrus CI: iPadOS 27.0.1 (24A446) package for TB323FU 12+256 (baldur).
+# macOS VM (Tart) with Xcode 26.x — replaces the GitHub-hosted macOS runner
+# that this account cannot schedule (jobs queue 15 min and get cancelled).
+#
+# Outputs (Cirrus artifacts, under UniXNU/out/baldur/ipados-27.0.1-24A446/baldur_ipados27/):
+#   boot/boot.img, payload/payload.img, kernel/kernel.macho,
+#   package.manifest.json, runtime/data.dbr
+
+env:
+  UNIXNU_UNIQUE_CHIP_ID: 00000001
+  UNIXNU_PAGE_SIZE: 4096
+
+macos_instance:
+  image: ghcr.io/cirruslabs/macos-runner:tahoe
+
+task:
+  name: ipados27-24A446
+  timeout_in: 360m
+
+  prepare_script:
+    - cd "$CIRRUS_WORKING_DIR"
+    - git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/UniXNU/UniXNU.git UniXNU
+    - git clone --depth 1 https://github.com/UniXNU/NativeMetal.git NativeMetal
+    - git clone --depth 1 https://github.com/Project-Silicium/Mu-Silicium.git uefi-baldur
+    - cd uefi-baldur && git fetch --depth 1 origin 08e225dcf92bf954fae48ac6eda3d2d572191d12 && git checkout FETCH_HEAD && git submodule update --init --recursive --depth 1
+    - cd "$CIRRUS_WORKING_DIR"
+
+  tools_script:
+    - brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup blacktop/tap/ipsw unifdef zstd openssl@3 glslang
+    - rustup toolchain install stable --profile minimal --component rust-src
+    - rustup default stable
+    - echo "PATH=$(brew --prefix bison)/bin:$HOME/.cargo/bin:$PATH" >> "$CIRRUS_ENV"
+    - echo "CLANG_BIN=$(brew --prefix llvm)/bin/" >> "$CIRRUS_ENV"
+    - echo "NATIVE_METAL_DIR=$CIRRUS_WORKING_DIR/NativeMetal" >> "$CIRRUS_ENV"
+    - echo "UNIXNU_NATIVEMETAL_DIR=$CIRRUS_WORKING_DIR/NativeMetal" >> "$CIRRUS_ENV"
+
+  xcode_script:
+    - ls -d /Applications/Xcode*.app
+    - XCODE_DEV=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1); [ -n "$XCODE_DEV" ] || XCODE_DEV=/Applications/Xcode.app; echo "DEVELOPER_DIR=$XCODE_DEV/Contents/Developer" >> "$CIRRUS_ENV"; echo "using $XCODE_DEV"
+    - for t in clang xcodebuild make git ninja cmake dtc fdtget fdtput aea compression_tool mformat mcopy ipsw unifdef zstd; do command -v "$t" >/dev/null || { echo "missing tool: $t"; exit 1; }; done
+
+  uefi_script:
+    - cd "$CIRRUS_WORKING_DIR" && UNIXNU_UEFI="$CIRRUS_WORKING_DIR/uefi-baldur" python3 scripts/sync-uefi-baldur.py
+
+  package_script:
+    - cd "$CIRRUS_WORKING_DIR"
+    - export UNIXNU_LAB_PASSWORD="${UNIXNU_LAB_PASSWORD:-password}"
+    - bash scripts/package.sh --os 27 --gpu-backend native --unixnu "$CIRRUS_WORKING_DIR/UniXNU" --uefi "$CIRRUS_WORKING_DIR/uefi-baldur" --skip-extract --init-data
+
+  boot_artifacts:
+    path: "UniXNU/out/baldur/ipados-27.0.1-24A446/baldur_ipados27/boot/boot.img"
+  payload_artifacts:
+    path: "UniXNU/out/baldur/ipados-27.0.1-24A446/baldur_ipados27/payload/payload.img"
+  kernel_artifacts:
+    path: "UniXNU/out/baldur/ipados-27.0.1-24A446/baldur_ipados27/kernel/kernel.macho"
+  manifest_artifacts:
+    path: "UniXNU/out/baldur/ipados-27.0.1-24A446/baldur_ipados27/package.manifest.json"
+  data_seed_artifacts:
+    path: "UniXNU/out/baldur/ipados-27.0.1-24A446/baldur_ipados27/runtime/data.dbr"
