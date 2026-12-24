@@ -7,7 +7,7 @@ schema_version = 2
 #
 # Board baseline (read-only verification, 2026-12-20):
 #   RoW/PRC model TB323FU, build TB323FU_CN_OPEN_USER_Q00020.0_A16_ZUXOS_2.0.12.088_ST_260610,
-#   16 GiB RAM (15,606,732 kB), 512 GB UFS, CSOT 1904x3040 dual-DSI LCD,
+#   12 GiB RAM, 256 GB UFS (12+256 SKU, own device), CSOT 1904x3040 dual-DSI LCD,
 #   slot _a, bootloader locked / green.  Never OTA while relying on the efisp + GBL chain.
 
 [board]
@@ -151,15 +151,15 @@ framebuffer_stride = 7616
 framebuffer_format = "a8r8g8b8"
 vol_up_gpio = 101
 
-# TB323FU LUN 0 GPT geometry (4 KiB logical blocks): dedicated ~322.9 GiB
-# "unixnu" partition (LBA 39216128..123871226) beside a 128 GiB Android slot.
+# TB323FU 12+256 SKU LUN 0 GPT geometry (4 KiB logical blocks): the 64,000,000,000-byte
+# (59.60 GiB) "unixnu" partition (LBA 45765376..61390375) split off userdata on this device.
 # Stage 1 boot writes nothing; Stage 2 writes only unixnu.
 [userdata]
 target_partition = "unixnu"
-first_lba = 39216128
-last_lba = 123871226
+first_lba = 45765376
+last_lba = 61390375
 lba_bytes = 4096
-data_gib = 64
+data_gib = 32
 
 [bootimg]
 dtb_node = [{ path = "/reserved-memory/splash_region", props = [{ name = "label", type = "s", value = "cont_splash_region" }, { name = "reg", type = "x", value = ["0x0", "0xfc800000", "0x0", "0x2b00000"] }] }]
@@ -245,7 +245,7 @@ build = "24A446"
 # image so the kernel/pack pipeline can be validated; P3 supplies a prebuilt
 # A840 (gen80200) NGPUADD2 addon or the BaldurA840 archive.
 gpu_addon = false
-data_gib = 64
+data_gib = 32
 skip_setup = true
 trust_components = ["StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,AppTrustCache"]
 # AppSync is staged into the GPU/owner addon by scripts/build-boot-runtime.py
@@ -261,8 +261,9 @@ appsync = false
 [payload.adt]
 # iPad17,3 (J820AP, T8142) identity matching profiles/os/ipados-27.0.1-24A446.
 chip_id = "8142"
-# 8.00 GiB contiguous high RAM window inside the 13 GiB TB323FU DDR span.
-owned_memory_size = "0x200000000"
+# 5 GiB contiguous high RAM window at 0x8c0000000 (12 GiB SKU, verified in the
+# y700g5 iPadOS 17 bring-up: DTS memory node size 0x140000000).
+owned_memory_size = "0x140000000"
 owned_memory_excluded_ranges = 64
 owned_memory_outside_ranges = 64
 loader_inputs = true
@@ -422,7 +423,8 @@ board-id = 4
 [os_overrides."macos-27.3-26C5035r".payload.runtime]
 target = "macos27"
 build = "26C5035r"
-data_gib = 128
+# 12+256 SKU: 59.6 GiB unixnu partition, so Data is 32 GiB (was 128 on 16+512).
+data_gib = 32
 skip_setup = false
 appsync = false
 gpu_addon = true
